@@ -578,12 +578,22 @@ void FlutterScreenCapture::GetDisplayMedia(
     video_constraints = GetValue<EncodableMap>(it->second);
   }
 
+  RTCDesktopCapturerOptions options;
+  options.show_cursor = show_cursor;
+  // Like browsers, frames are scaled down to fit the width and height asked for
+  if (EncodableValue width = getConstrainInt(video, "width");
+      TypeIs<int>(width)) {
+    options.max_width = GetValue<int>(width);
+  }
+  if (EncodableValue height = getConstrainInt(video, "height");
+      TypeIs<int>(height)) {
+    options.max_height = GetValue<int>(height);
+  }
+
   scoped_refptr<RTCDesktopCapturer> desktop_capturer;
   // When the system picks the screen or window, like the xdg-desktop-portal
   // under Wayland, a capture without a source asks the user through it.
   if (source_id == "0" && base_->desktop_device_->SystemPicksSource()) {
-    RTCDesktopCapturerOptions options;
-    options.show_cursor = show_cursor;
     desktop_capturer =
         base_->desktop_device_->CreatePickedDesktopCapturer(options);
   } else {
@@ -619,8 +629,8 @@ void FlutterScreenCapture::GetDisplayMedia(
       return;
     }
 
-    desktop_capturer =
-        base_->desktop_device_->CreateDesktopCapturer(source, show_cursor);
+    desktop_capturer = base_->desktop_device_->CreateDesktopCapturerWithOptions(
+        source, options);
   }
 
   if (!desktop_capturer.get()) {
