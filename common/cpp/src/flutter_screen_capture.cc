@@ -449,7 +449,11 @@ void FlutterScreenCapture::GetDesktopSourceThumbnail(
 
 void FlutterScreenCapture::SystemPicksSource(
     std::unique_ptr<MethodResultProxy> result) {
+#ifdef LIBWEBRTC_HAS_SYSTEM_PICKER
   result->Success(EncodableValue(base_->desktop_device_->SystemPicksSource()));
+#else
+  result->Success(EncodableValue(false));
+#endif
 }
 
 void FlutterScreenCapture::GetDisplayMedia(
@@ -580,6 +584,7 @@ void FlutterScreenCapture::GetDisplayMedia(
 
   RTCDesktopCapturerOptions options;
   options.show_cursor = show_cursor;
+#ifdef LIBWEBRTC_HAS_CAPTURE_MAX_SIZE
   // Like browsers, frames are scaled down to fit the width and height asked for
   if (EncodableValue width = getConstrainInt(video, "width");
       TypeIs<int>(width)) {
@@ -589,14 +594,18 @@ void FlutterScreenCapture::GetDisplayMedia(
       TypeIs<int>(height)) {
     options.max_height = GetValue<int>(height);
   }
+#endif
 
   scoped_refptr<RTCDesktopCapturer> desktop_capturer;
   // When the system picks the screen or window, like the xdg-desktop-portal
   // under Wayland, a capture without a source asks the user through it.
+#ifdef LIBWEBRTC_HAS_SYSTEM_PICKER
   if (source_id == "0" && base_->desktop_device_->SystemPicksSource()) {
     desktop_capturer =
         base_->desktop_device_->CreatePickedDesktopCapturer(options);
-  } else {
+  } else
+#endif
+  {
     scoped_refptr<MediaSource> source = FindSource(source_id);
 
 #ifdef __linux__

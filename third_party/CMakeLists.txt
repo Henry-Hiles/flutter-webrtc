@@ -145,3 +145,13 @@ else()
   endif()
   message(TRACE "libwebrtc already downloaded.")
 endif()
+
+# Features only some libwebrtc builds have, like ones built from a newer
+# wrapper than the release's
+file(READ "${LIBWEBRTC_DIR}/include/rtc_desktop_device.h" _libwebrtc_desktop_device)
+if(_libwebrtc_desktop_device MATCHES "SystemPicksSource")
+  add_compile_definitions(LIBWEBRTC_HAS_SYSTEM_PICKER)
+endif()
+if(_libwebrtc_desktop_device MATCHES "max_width")
+  add_compile_definitions(LIBWEBRTC_HAS_CAPTURE_MAX_SIZE)
+endif()
